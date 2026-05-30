@@ -73,11 +73,11 @@ export function JobCard({ job, onStatusChange }: JobCardProps) {
             )}
             <Button size="sm" variant="ghost" onClick={() => updateStatus('ignored')} disabled={loading}>Ignore</Button>
             {job.url && (
-              <Button size="sm" variant="ghost" asChild>
-                <a href={job.url} target="_blank" rel="noopener noreferrer">
+              <a href={job.url} target="_blank" rel="noopener noreferrer">
+                <Button size="sm" variant="ghost" type="button">
                   <ExternalLink className="h-3 w-3" />
-                </a>
-              </Button>
+                </Button>
+              </a>
             )}
           </div>
         ) : (
