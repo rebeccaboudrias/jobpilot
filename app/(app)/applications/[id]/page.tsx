@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { CoverLetterEditor } from '@/components/application-detail/cover-letter-editor'
 import { Timeline } from '@/components/application-detail/timeline'
 import { InterviewPrep } from '@/components/application-detail/interview-prep'
+import { ResumeDesigner } from '@/components/resume-designer/resume-designer'
 import { Badge } from '@/components/ui/badge'
 import type { Application } from '@/lib/types'
 
@@ -23,6 +24,7 @@ export default async function ApplicationDetailPage({ params }: Props) {
 
   const app = application as Application
   const job = app.job!
+  const fileName = `${job.company}-${job.title}`.toLowerCase().replace(/\s+/g, '-')
 
   return (
     <div className="p-8 max-w-4xl mx-auto space-y-6">
@@ -62,6 +64,8 @@ export default async function ApplicationDetailPage({ params }: Props) {
           )}
         </div>
       </div>
+
+      <ResumeDesigner fileName={fileName} />
     </div>
   )
 }
