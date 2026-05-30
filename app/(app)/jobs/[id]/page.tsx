@@ -12,6 +12,7 @@ import { MatchScoreBadge } from '@/components/jobs/match-score-badge'
 import { MapPin, Building2, ArrowLeft, ExternalLink } from 'lucide-react'
 import type { Job } from '@/lib/types'
 import type { JobAnalyticsResult } from '@/app/api/ai/job-analytics/route'
+import { TailorResumeTab } from '@/components/jobs/tailor-resume-tab'
 
 function ScoreRing({ score }: { score: number }) {
   const color = score >= 80 ? 'text-green-600' : score >= 60 ? 'text-yellow-600' : 'text-red-500'
@@ -143,6 +144,7 @@ export default function JobAnalyticsPage() {
           <TabsTrigger value="fit">Fit Analysis</TabsTrigger>
           <TabsTrigger value="approach">Approach Strategy</TabsTrigger>
           <TabsTrigger value="prep">Interview Prep</TabsTrigger>
+          <TabsTrigger value="tailor">Tailor Resume</TabsTrigger>
         </TabsList>
 
         {/* Overview */}
@@ -344,6 +346,10 @@ export default function JobAnalyticsPage() {
               </Card>
             </>
           )}
+        </TabsContent>
+        {/* Tailor Resume */}
+        <TabsContent value="tailor" className="mt-4">
+          <TailorResumeTab jobId={params.id as string} jobTitle={job.title} company={job.company} />
         </TabsContent>
       </Tabs>
     </div>
