@@ -58,7 +58,7 @@ export function ResumeUploader({ onParsed }: ResumeUploaderProps) {
           />
         </div>
         <Button onClick={handleParse} disabled={loading || !text.trim()}>
-          {loading ? 'Parsing...' : 'Parse Resume'}
+          {loading ? 'Auto-filling...' : 'Autofill from Resume Text'}
         </Button>
       </CardContent>
     </Card>
