@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { JobCard } from '@/components/jobs/job-card'
+import { JobBoardLinks } from '@/components/jobs/job-board-links'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,7 +16,8 @@ export default function JobsPage() {
   const [jobs, setJobs] = useState<Job[]>([])
   const [filter, setFilter] = useState<Filter>('new')
   const [loading, setLoading] = useState(true)
-  const [discovering, setDiscovering] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [searchMessage, setSearchMessage] = useState<string | null>(null)
 
   useEffect(() => {
     loadJobs()
@@ -30,11 +32,19 @@ export default function JobsPage() {
     setLoading(false)
   }
 
-  async function handleDiscover() {
-    setDiscovering(true)
-    await fetch('/api/ai/discover-jobs', { method: 'POST' })
-    await loadJobs()
-    setDiscovering(false)
+  async function handleSearch() {
+    setSearching(true)
+    setSearchMessage(null)
+    const res = await fetch('/api/jobs/search', { method: 'POST' })
+    const data = await res.json()
+    if (!res.ok) {
+      setSearchMessage(data.error || 'Search failed')
+    } else {
+      setSearchMessage(`Found ${data.count} new matches`)
+      setFilter('new')
+      await loadJobs()
+    }
+    setSearching(false)
   }
 
   function handleStatusChange(jobId: string, status: JobStatus) {
@@ -46,12 +56,18 @@ export default function JobsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Job Board</h1>
-          <p className="text-muted-foreground">AI-discovered jobs matched to your profile</p>
+          <p className="text-muted-foreground">Real listings from Remotive, RemoteOK, We Work Remotely — scored for your profile</p>
         </div>
-        <Button onClick={handleDiscover} disabled={discovering}>
-          {discovering ? 'Discovering...' : 'Discover New Jobs'}
-        </Button>
+        <div className="flex items-center gap-3">
+          {searchMessage && <p className="text-sm text-muted-foreground">{searchMessage}</p>}
+          <Button onClick={handleSearch} disabled={searching}>
+            {searching ? 'Searching...' : 'Search New Jobs'}
+          </Button>
+        </div>
       </div>
+
+      <JobBoardLinks />
+
       <Tabs value={filter} onValueChange={v => setFilter(v as Filter)}>
         <TabsList>
           <TabsTrigger value="new">New</TabsTrigger>
@@ -61,6 +77,7 @@ export default function JobsPage() {
           <TabsTrigger value="all">All</TabsTrigger>
         </TabsList>
       </Tabs>
+
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-64" />)}
@@ -69,8 +86,8 @@ export default function JobsPage() {
         <div className="text-center py-16 text-muted-foreground">
           <p>No jobs here yet.</p>
           {filter === 'new' && (
-            <Button variant="outline" className="mt-4" onClick={handleDiscover} disabled={discovering}>
-              {discovering ? 'Discovering...' : 'Discover Jobs'}
+            <Button variant="outline" className="mt-4" onClick={handleSearch} disabled={searching}>
+              {searching ? 'Searching...' : 'Search Jobs'}
             </Button>
           )}
         </div>
