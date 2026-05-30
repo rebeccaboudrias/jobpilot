@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ProfileForm } from '@/components/profile/profile-form'
 import { ResumeUploader } from '@/components/profile/resume-uploader'
+import { ATSReview } from '@/components/profile/ats-review'
 import type { Profile } from '@/lib/types'
 
 interface ProfileClientProps {
@@ -21,6 +22,7 @@ export function ProfileClient({ initialProfile, userId }: ProfileClientProps) {
       </div>
       <ResumeUploader onParsed={parsed => setProfile(p => ({ ...p, ...parsed }))} />
       <ProfileForm profile={profile} userId={userId} onSaved={setProfile} />
+      <ATSReview />
     </div>
   )
 }
