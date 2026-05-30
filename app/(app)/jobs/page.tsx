@@ -5,8 +5,10 @@ import { createClient } from '@/lib/supabase/client'
 import { JobCard } from '@/components/jobs/job-card'
 import { JobBoardLinks } from '@/components/jobs/job-board-links'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Job, JobStatus } from '@/lib/types'
 
 type Filter = 'all' | 'new' | 'saved' | 'applied' | 'ignored'
@@ -15,6 +17,9 @@ export default function JobsPage() {
   const supabase = createClient()
   const [jobs, setJobs] = useState<Job[]>([])
   const [filter, setFilter] = useState<Filter>('new')
+  const [search, setSearch] = useState('')
+  const [location, setLocation] = useState('all')
+  const [minScore, setMinScore] = useState(0)
   const [loading, setLoading] = useState(true)
   const [searching, setSearching] = useState(false)
   const [searchMessage, setSearchMessage] = useState<string | null>(null)
@@ -51,6 +56,17 @@ export default function JobsPage() {
     setJobs(prev => prev.map(j => j.id === jobId ? { ...j, status } : j))
   }
 
+  const filtered = jobs.filter(job => {
+    const matchesSearch = !search ||
+      job.title.toLowerCase().includes(search.toLowerCase()) ||
+      job.company.toLowerCase().includes(search.toLowerCase())
+    const matchesLocation = location === 'all' ||
+      (location === 'remote' && job.remote) ||
+      job.location.toLowerCase().includes(location.toLowerCase())
+    const matchesScore = job.match_score >= minScore
+    return matchesSearch && matchesLocation && matchesScore
+  })
+
   return (
     <div className="p-8 space-y-6">
       <div className="flex items-center justify-between">
@@ -68,6 +84,41 @@ export default function JobsPage() {
 
       <JobBoardLinks />
 
+      {/* Filters */}
+      <div className="flex gap-3 flex-wrap">
+        <Input
+          placeholder="Search by title or company..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="max-w-64"
+        />
+        <Select value={location} onValueChange={v => setLocation(v ?? 'all')}>
+          <SelectTrigger className="w-44">
+            <SelectValue placeholder="Location" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Locations</SelectItem>
+            <SelectItem value="remote">Remote Only</SelectItem>
+            <SelectItem value="united states">United States</SelectItem>
+            <SelectItem value="new york">New York</SelectItem>
+            <SelectItem value="san francisco">San Francisco</SelectItem>
+            <SelectItem value="austin">Austin</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={String(minScore)} onValueChange={v => setMinScore(Number(v))}>
+          <SelectTrigger className="w-44">
+            <SelectValue placeholder="Min Match Score" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="0">Any Match Score</SelectItem>
+            <SelectItem value="50">50%+ Match</SelectItem>
+            <SelectItem value="70">70%+ Match</SelectItem>
+            <SelectItem value="80">80%+ Match</SelectItem>
+            <SelectItem value="90">90%+ Match</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
       <Tabs value={filter} onValueChange={v => setFilter(v as Filter)}>
         <TabsList>
           <TabsTrigger value="new">New</TabsTrigger>
@@ -82,10 +133,10 @@ export default function JobsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-64" />)}
         </div>
-      ) : jobs.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
-          <p>No jobs here yet.</p>
-          {filter === 'new' && (
+          <p>{jobs.length === 0 ? 'No jobs here yet.' : 'No jobs match your filters.'}</p>
+          {filter === 'new' && jobs.length === 0 && (
             <Button variant="outline" className="mt-4" onClick={handleSearch} disabled={searching}>
               {searching ? 'Searching...' : 'Search Jobs'}
             </Button>
@@ -93,7 +144,7 @@ export default function JobsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {jobs.map(job => (
+          {filtered.map(job => (
             <JobCard key={job.id} job={job} onStatusChange={handleStatusChange} />
           ))}
         </div>

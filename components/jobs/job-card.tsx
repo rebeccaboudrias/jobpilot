@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -66,10 +67,13 @@ export function JobCard({ job, onStatusChange }: JobCardProps) {
           ))}
         </div>
         {job.status === 'new' || job.status === 'saved' ? (
-          <div className="flex gap-2 pt-1">
+          <div className="flex gap-2 pt-1 flex-wrap">
+            <Link href={`/jobs/${job.id}`}>
+              <Button size="sm" variant="outline">View Analysis</Button>
+            </Link>
             <Button size="sm" onClick={handleApply} disabled={loading}>Apply</Button>
             {job.status === 'new' && (
-              <Button size="sm" variant="outline" onClick={() => updateStatus('saved')} disabled={loading}>Save</Button>
+              <Button size="sm" variant="ghost" onClick={() => updateStatus('saved')} disabled={loading}>Save</Button>
             )}
             <Button size="sm" variant="ghost" onClick={() => updateStatus('ignored')} disabled={loading}>Ignore</Button>
             {job.url && (
@@ -81,7 +85,12 @@ export function JobCard({ job, onStatusChange }: JobCardProps) {
             )}
           </div>
         ) : (
-          <Badge variant="outline" className="capitalize">{job.status}</Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="capitalize">{job.status}</Badge>
+            <Link href={`/jobs/${job.id}`}>
+              <Button size="sm" variant="ghost">View Analysis</Button>
+            </Link>
+          </div>
         )}
       </CardContent>
     </Card>
