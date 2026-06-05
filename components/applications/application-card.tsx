@@ -20,7 +20,7 @@ export function ApplicationCard({ application }: ApplicationCardProps) {
             {job?.company || '—'}
           </div>
           {application.applied_at && (
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1 text-xs text-muted-foreground" suppressHydrationWarning>
               <Calendar className="h-3 w-3" />
               Applied {new Date(application.applied_at).toLocaleDateString()}
             </div>

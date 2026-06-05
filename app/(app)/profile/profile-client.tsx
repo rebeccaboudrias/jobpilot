@@ -2,8 +2,6 @@
 
 import { useState } from 'react'
 import { ProfileForm } from '@/components/profile/profile-form'
-import { ResumeUploader } from '@/components/profile/resume-uploader'
-import { ATSReview } from '@/components/profile/ats-review'
 import type { Profile } from '@/lib/types'
 
 interface ProfileClientProps {
@@ -18,11 +16,9 @@ export function ProfileClient({ initialProfile, userId }: ProfileClientProps) {
     <div className="p-8 max-w-3xl mx-auto space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Profile</h1>
-        <p className="text-muted-foreground">Manage your resume, skills, and job preferences</p>
+        <p className="text-muted-foreground">Personal info, skills, and job preferences. Resume management lives on the <a href="/resume-versions" className="text-primary underline">Resumes</a> page.</p>
       </div>
-      <ResumeUploader onParsed={parsed => setProfile(p => ({ ...p, ...parsed }))} />
       <ProfileForm profile={profile} userId={userId} onSaved={setProfile} />
-      <ATSReview />
     </div>
   )
 }

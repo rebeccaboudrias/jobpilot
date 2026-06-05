@@ -5,12 +5,13 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { LayoutDashboard, Briefcase, ClipboardList, User, LogOut } from 'lucide-react'
+import { LayoutDashboard, Briefcase, ClipboardList, User, LogOut, FileText } from 'lucide-react'
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/jobs', label: 'Job Board', icon: Briefcase },
   { href: '/applications', label: 'Applications', icon: ClipboardList },
+  { href: '/resume-versions', label: 'Resumes', icon: FileText },
   { href: '/profile', label: 'Profile', icon: User },
 ]
 

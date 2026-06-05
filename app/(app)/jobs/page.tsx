@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { JobCard } from '@/components/jobs/job-card'
-import { JobBoardLinks } from '@/components/jobs/job-board-links'
+import { JobBoardSelector, SEARCHABLE_BOARDS, type SearchableBoard } from '@/components/jobs/job-board-selector'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -23,6 +23,7 @@ export default function JobsPage() {
   const [loading, setLoading] = useState(true)
   const [searching, setSearching] = useState(false)
   const [searchMessage, setSearchMessage] = useState<string | null>(null)
+  const [selectedBoards, setSelectedBoards] = useState<SearchableBoard[]>([...SEARCHABLE_BOARDS])
 
   useEffect(() => {
     loadJobs()
@@ -40,7 +41,11 @@ export default function JobsPage() {
   async function handleSearch() {
     setSearching(true)
     setSearchMessage(null)
-    const res = await fetch('/api/jobs/search', { method: 'POST' })
+    const res = await fetch('/api/jobs/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ boards: selectedBoards }),
+    })
     const data = await res.json()
     if (!res.ok) {
       setSearchMessage(data.error || 'Search failed')
@@ -82,7 +87,7 @@ export default function JobsPage() {
         </div>
       </div>
 
-      <JobBoardLinks />
+      <JobBoardSelector selected={selectedBoards} onChange={setSelectedBoards} />
 
       {/* Filters */}
       <div className="flex gap-3 flex-wrap">

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { anthropic } from '@/lib/anthropic'
+import { generateJSON } from '@/lib/groq'
 
 export interface TailoredExperience {
   company: string
@@ -97,12 +97,8 @@ export async function POST(req: NextRequest) {
       `Company: ${e.company}\nTitle: ${e.title}\nDates: ${e.start_date} – ${e.end_date || 'Present'}\nDescription: ${e.description}`
     ).join('\n\n')
 
-  const message = await anthropic.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 3000,
-    messages: [{
-      role: 'user',
-      content: `You are a professional resume tailoring expert. Tailor this candidate's resume for the specific job below.
+  try {
+    const tailored = await generateJSON<Omit<TailoredResume, 'plainText'>>(`You are a professional resume tailoring expert. Tailor this candidate's resume for the specific job below.
 
 CRITICAL RULES:
 - NEVER invent, fabricate, or add any responsibilities, achievements, skills, or experiences that are not already in the candidate's profile
@@ -140,21 +136,10 @@ Return ONLY valid JSON:
   ],
   "atsKeywords": string[] (5-8 keywords from the job description that should appear in the resume),
   "doNotChange": string[] (2-4 things in the resume that are already strong for this role as-is)
-}`,
-    }],
-  })
-
-  const content = message.content[0]
-  if (content.type !== 'text') return NextResponse.json({ error: 'AI error' }, { status: 500 })
-
-  try {
-    const tailored = JSON.parse(content.text.replace(/```json\n?|\n?```/g, '').trim()) as Omit<TailoredResume, 'plainText'>
-    const result: TailoredResume = {
-      ...tailored,
-      plainText: buildPlainText(tailored, profile),
-    }
+}`)
+    const result: TailoredResume = { ...tailored, plainText: buildPlainText(tailored, profile) }
     return NextResponse.json({ needsClarification: false, tailored: result } satisfies TailorResponse)
   } catch {
-    return NextResponse.json({ error: 'Failed to parse response' }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to tailor resume' }, { status: 500 })
   }
 }

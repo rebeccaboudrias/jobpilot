@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,12 +16,15 @@ interface TailorResumeTabProps {
 }
 
 export function TailorResumeTab({ jobId, jobTitle, company }: TailorResumeTabProps) {
+  const router = useRouter()
   const [step, setStep] = useState<'idle' | 'clarifying' | 'loading' | 'done'>('idle')
   const [clarifyPrompt, setClarifyPrompt] = useState('')
   const [extraContext, setExtraContext] = useState('')
   const [tailored, setTailored] = useState<TailoredResume | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [savedId, setSavedId] = useState<string | null>(null)
 
   async function runTailor(context?: string) {
     setStep('loading')
@@ -53,6 +57,44 @@ export function TailorResumeTab({ jobId, jobTitle, company }: TailorResumeTabPro
     navigator.clipboard.writeText(tailored.plainText)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
+  }
+
+  async function handleSave() {
+    if (!tailored) return
+    setSaving(true)
+    const resumeData = {
+      full_name: '',
+      email: '',
+      headline: '',
+      summary: tailored.summary,
+      skills: tailored.highlightedSkills,
+      experience: tailored.experience.map(e => ({
+        company: e.company,
+        title: e.title,
+        start_date: e.start_date,
+        end_date: e.end_date,
+        description: e.tailoredDescription,
+      })),
+      education: [],
+    }
+    const res = await fetch('/api/resume-versions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: `${jobTitle} @ ${company}`,
+        job_id: jobId,
+        is_master: false,
+        resume_data: resumeData,
+        ats_keywords: tailored.atsKeywords,
+      }),
+    })
+    const data = await res.json()
+    if (res.ok) setSavedId(data.version.id)
+    setSaving(false)
+  }
+
+  function handleOpenDesigner() {
+    if (savedId) router.push(`/resume-versions/${savedId}`)
   }
 
   if (step === 'idle') {
@@ -116,13 +158,25 @@ export function TailorResumeTab({ jobId, jobTitle, company }: TailorResumeTabPro
   return (
     <div className="space-y-6">
       {/* Actions */}
-      <div className="flex gap-2 flex-wrap">
+      <div className="flex gap-2 flex-wrap items-center">
+        {!savedId ? (
+          <Button onClick={handleSave} disabled={saving}>
+            {saving ? 'Saving...' : 'Save Version'}
+          </Button>
+        ) : (
+          <Button onClick={handleOpenDesigner}>
+            Open in Designer
+          </Button>
+        )}
         <Button onClick={handleCopy} variant="outline">
           {copied ? 'Copied!' : 'Copy Plain Text'}
         </Button>
-        <Button variant="ghost" onClick={() => { setStep('idle'); setTailored(null) }}>
+        <Button variant="ghost" onClick={() => { setStep('idle'); setTailored(null); setSavedId(null) }}>
           Start Over
         </Button>
+        {savedId && (
+          <span className="text-sm text-green-600 font-medium">✓ Saved</span>
+        )}
       </div>
 
       {/* ATS Keywords */}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { anthropic } from '@/lib/anthropic'
+import { generateText } from '@/lib/groq'
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient()
@@ -20,12 +20,7 @@ export async function POST(req: NextRequest) {
 
   const job = application.job as { title: string; company: string; description: string }
 
-  const message = await anthropic.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 1024,
-    messages: [{
-      role: 'user',
-      content: `Write a professional, compelling cover letter for this job application.
+  const coverLetter = await generateText(`Write a professional, compelling cover letter for this job application.
 
 Candidate:
 - Name: ${profile.full_name}
@@ -38,17 +33,12 @@ Job:
 - Company: ${job.company}
 - Description: ${job.description}
 
-Write a 3-paragraph cover letter. Be specific, confident, and avoid clichés. Do not use placeholder text.`,
-    }],
-  })
-
-  const content = message.content[0]
-  if (content.type !== 'text') return NextResponse.json({ error: 'AI error' }, { status: 500 })
+Write a 3-paragraph cover letter. Be specific, confident, and avoid clichés. Do not use placeholder text.`)
 
   await supabase
     .from('applications')
-    .update({ cover_letter: content.text })
+    .update({ cover_letter: coverLetter })
     .eq('id', applicationId)
 
-  return NextResponse.json({ coverLetter: content.text })
+  return NextResponse.json({ coverLetter })
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { anthropic } from '@/lib/anthropic'
+import { generateJSON } from '@/lib/groq'
 
 interface RawJob {
   title: string
@@ -120,6 +120,9 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  const body = await req.json().catch(() => ({}))
+  const boards: string[] = body.boards ?? ['Remotive', 'RemoteOK', 'We Work Remotely']
+
   const { data: profile } = await supabase
     .from('profiles')
     .select('*')
@@ -137,24 +140,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Add job title preferences to your profile first' }, { status: 400 })
   }
 
-  const [remotive, remoteOK, wwr] = await Promise.all([
-    fetchRemotive(keywords),
-    fetchRemoteOK(keywords),
-    fetchWeWorkRemotely(keywords),
+  const fetches = await Promise.all([
+    boards.includes('Remotive') ? fetchRemotive(keywords) : Promise.resolve([]),
+    boards.includes('RemoteOK') ? fetchRemoteOK(keywords) : Promise.resolve([]),
+    boards.includes('We Work Remotely') ? fetchWeWorkRemotely(keywords) : Promise.resolve([]),
   ])
 
-  const allJobs = [...remotive, ...remoteOK, ...wwr].slice(0, 30)
+  const allJobs = fetches.flat().slice(0, 30)
 
   if (allJobs.length === 0) {
     return NextResponse.json({ error: 'No jobs found. Try adding more title preferences to your profile.' }, { status: 404 })
   }
 
-  const message = await anthropic.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 4096,
-    messages: [{
-      role: 'user',
-      content: `Score these job listings for this candidate. Return ONLY valid JSON.
+  let scored: { index: number; match_score: number; match_reasons: string[]; requirements: string[] }[] = []
+  try {
+    scored = await generateJSON(`Score these job listings for this candidate. Return ONLY valid JSON.
 
 Candidate:
 - Headline: ${profile.headline}
@@ -168,18 +168,9 @@ ${allJobs.map((j, i) => `[${i}] ${j.title} at ${j.company}\n${j.description.slic
 Return a JSON array with one entry per job, in the same order:
 [{ "index": number, "match_score": number (0-100), "match_reasons": string[] (2-3 short reasons), "requirements": string[] (2-4 inferred requirements) }]
 
-Only include jobs with match_score >= 40.`,
-    }],
-  })
-
-  const content = message.content[0]
-  if (content.type !== 'text') return NextResponse.json({ error: 'AI scoring failed' }, { status: 500 })
-
-  let scored: { index: number; match_score: number; match_reasons: string[]; requirements: string[] }[] = []
-  try {
-    scored = JSON.parse(content.text.replace(/```json\n?|\n?```/g, '').trim())
+Only include jobs with match_score >= 40.`)
   } catch {
-    return NextResponse.json({ error: 'Failed to parse scores' }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to score jobs' }, { status: 500 })
   }
 
   const toInsert = scored.map(s => ({

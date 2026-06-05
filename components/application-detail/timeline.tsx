@@ -54,7 +54,7 @@ export function Timeline({ applicationId, initialEvents }: TimelineProps) {
               <Clock className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
               <div>
                 <p>{event.event}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground" suppressHydrationWarning>
                   {new Date(event.date).toLocaleDateString()}
                 </p>
               </div>

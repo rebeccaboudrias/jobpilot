@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { anthropic } from '@/lib/anthropic'
+import { generateJSON } from '@/lib/groq'
 
 export interface CompanyIntel {
   overview: string
@@ -40,14 +40,8 @@ export interface JobAnalyticsResult {
   interviewPrep: DeepInterviewPrep
 }
 
-async function runAnalysis(prompt: string, maxTokens = 1024): Promise<string> {
-  const msg = await anthropic.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: maxTokens,
-    messages: [{ role: 'user', content: prompt }],
-  })
-  const c = msg.content[0]
-  return c.type === 'text' ? c.text.replace(/```json\n?|\n?```/g, '').trim() : '{}'
+async function runAnalysis<T>(prompt: string): Promise<T> {
+  return generateJSON<T>(prompt)
 }
 
 export async function POST(req: NextRequest) {
@@ -79,8 +73,9 @@ Summary: ${profile.summary}
 Experience: ${(profile.experience || []).map((e: { title: string; company: string }) => `${e.title} at ${e.company}`).join(', ')}
 `
 
-  const [companyRaw, fitRaw, approachRaw, prepRaw] = await Promise.all([
-    runAnalysis(`Analyze this company based on the job posting. Return ONLY valid JSON.
+  try {
+    const [companyIntel, fitAnalysis, approachStrategy, interviewPrep] = await Promise.all([
+      runAnalysis<CompanyIntel>(`Analyze this company based on the job posting. Return ONLY valid JSON.
 
 ${jobContext}
 
@@ -93,7 +88,7 @@ Return JSON:
   "redFlags": string[] (1-3 potential concerns to watch for, or empty array if none)
 }`),
 
-    runAnalysis(`Analyze how well this candidate fits this job. Return ONLY valid JSON.
+      runAnalysis<FitAnalysis>(`Analyze how well this candidate fits this job. Return ONLY valid JSON.
 
 ${jobContext}
 ${profileContext}
@@ -106,7 +101,7 @@ Return JSON:
   "framingAdvice": string (1-2 sentences on how to position themselves for this role)
 }`),
 
-    runAnalysis(`Create a personalized approach strategy for this candidate to get this job. Return ONLY valid JSON.
+      runAnalysis<ApproachStrategy>(`Create a personalized approach strategy for this candidate to get this job. Return ONLY valid JSON.
 
 ${jobContext}
 ${profileContext}
@@ -120,7 +115,7 @@ Return JSON:
   "mistakesToAvoid": string[] (2-3 common mistakes candidates make for this type of role)
 }`),
 
-    runAnalysis(`Generate a deep interview prep guide for this candidate and company. Return ONLY valid JSON.
+      runAnalysis<DeepInterviewPrep>(`Generate a deep interview prep guide for this candidate and company. Return ONLY valid JSON.
 
 ${jobContext}
 ${profileContext}
@@ -132,18 +127,11 @@ Return JSON:
   "technical": [{ "question": string, "why": string, "guidance": string }] (4 questions),
   "cultureFit": [{ "question": string, "why": string, "guidance": string }] (3 questions),
   "questionsToAsk": string[] (4 smart questions the candidate should ask the interviewer)
-}`, 2048),
-  ])
+}`),
+    ])
 
-  try {
-    const result: JobAnalyticsResult = {
-      companyIntel: JSON.parse(companyRaw),
-      fitAnalysis: JSON.parse(fitRaw),
-      approachStrategy: JSON.parse(approachRaw),
-      interviewPrep: JSON.parse(prepRaw),
-    }
-    return NextResponse.json({ analytics: result })
+    return NextResponse.json({ analytics: { companyIntel, fitAnalysis, approachStrategy, interviewPrep } satisfies JobAnalyticsResult })
   } catch {
-    return NextResponse.json({ error: 'Failed to parse analytics' }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to generate analytics' }, { status: 500 })
   }
 }

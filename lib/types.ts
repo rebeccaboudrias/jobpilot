@@ -80,6 +80,38 @@ export interface Application {
   updated_at: string
 }
 
+export interface ResumeVersion {
+  id: string
+  user_id: string
+  job_id: string | null
+  job?: Job
+  name: string
+  is_master: boolean
+  resume_data: {
+    full_name: string
+    email: string
+    headline: string
+    summary: string
+    skills: string[]
+    experience: Array<{
+      company: string
+      title: string
+      start_date: string
+      end_date: string | null
+      description: string
+    }>
+    education: Array<{
+      school: string
+      degree: string
+      field: string
+      graduation_year: number
+    }>
+  }
+  ats_keywords: string[]
+  created_at: string
+  updated_at: string
+}
+
 export interface TimelineEvent {
   date: string
   event: string

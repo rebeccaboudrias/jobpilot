@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { anthropic } from '@/lib/anthropic'
+import { generateJSON } from '@/lib/groq'
 
 export interface ATSIssue {
   type: 'error' | 'warning' | 'suggestion'
@@ -34,12 +34,8 @@ export async function POST(req: NextRequest) {
       `${e.title} at ${e.company}: ${e.description}`
     ).join('\n')
 
-  const message = await anthropic.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 2048,
-    messages: [{
-      role: 'user',
-      content: `You are an expert ATS (Applicant Tracking System) resume reviewer. Analyze this resume and return ONLY valid JSON.
+  try {
+    const result = await generateJSON<ATSReviewResult>(`You are an expert ATS (Applicant Tracking System) resume reviewer. Analyze this resume and return ONLY valid JSON.
 
 Resume:
 Name: ${profile.full_name}
@@ -69,17 +65,9 @@ Return JSON matching this exact structure:
   ]
 }
 
-Focus on: weak action verbs, missing quantifiable metrics, keyword density, summary length, skills formatting. Provide 3-6 issues and 2-4 improved bullets.`,
-    }],
-  })
-
-  const content = message.content[0]
-  if (content.type !== 'text') return NextResponse.json({ error: 'AI error' }, { status: 500 })
-
-  try {
-    const result: ATSReviewResult = JSON.parse(content.text.replace(/```json\n?|\n?```/g, '').trim())
+Focus on: weak action verbs, missing quantifiable metrics, keyword density, summary length, skills formatting. Provide 3-6 issues and 2-4 improved bullets.`)
     return NextResponse.json({ review: result })
   } catch {
-    return NextResponse.json({ error: 'Failed to parse review' }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to generate ATS review' }, { status: 500 })
   }
 }
